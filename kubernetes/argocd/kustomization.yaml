@@ -30,6 +30,7 @@ resources:
 - apps/mealie.yaml
 - apps/metallb.yaml
 - apps/mylar3.yaml
+- apps/netmon.yaml
 - apps/node-exporter.yaml
 - apps/overseerr.yaml
 - apps/plex-exporter.yaml

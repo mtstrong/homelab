@@ -1,0 +1,127 @@
+# netmon: pings pfSense, the Xfinity gateway, 1.1.1.1 and 8.8.8.8 once a second and runs an Ookla
+# speed test every 4 hours plus whenever internet packet loss starts. Metrics go to Prometheus
+# (Grafana dashboard "Internet connection"); rows go to a Google Sheet. See netmon.py.
+#
+# Google Sheets is optional. The Secret is created out of band (the Apps Script is in
+# sheets-apps-script.gs):
+#   kubectl -n netmon create secret generic netmon-sheets \
+#     --from-literal=url=<Apps Script web app URL> --from-literal=token=<TOKEN from the script>
+# then: kubectl -n netmon rollout restart deploy/netmon
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: netmon
+  namespace: netmon
+  labels:
+    app: netmon
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: netmon
+  template:
+    metadata:
+      labels:
+        app: netmon
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9101"
+        prometheus.io/path: "/metrics"
+    spec:
+      nodeSelector:
+        worker: "true"
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        sysctls:
+        # Lets GID 1000 open unprivileged ICMP sockets, so no NET_RAW capability is needed.
+        - name: net.ipv4.ping_group_range
+          value: "1000 1000"
+      initContainers:
+      # Ookla's official CLI (static binary), pinned by checksum.
+      - name: fetch-speedtest
+        image: python:3.13.17-alpine
+        command:
+        - sh
+        - -ec
+        - |
+          cd /opt/ookla
+          wget -q -O o.tgz https://install.speedtest.net/app/cli/ookla-speedtest-1.2.0-linux-x86_64.tgz
+          echo "5690596c54ff9bed63fa3732f818a05dbc2db19ad36ed68f21ca5f64d5cfeeb7  o.tgz" | sha256sum -c -
+          tar xzf o.tgz speedtest
+          rm o.tgz
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - name: ookla
+          mountPath: /opt/ookla
+      containers:
+      - name: netmon
+        image: python:3.13.17-alpine
+        command: ["python", "-I", "-u", "/app/netmon.py"]
+        env:
+        - name: HOME  # the speedtest CLI keeps its license acceptance here
+          value: /tmp
+        - name: TARGETS
+          value: pfsense=192.168.2.1,xfinity-gw=10.0.0.1,1.1.1.1=1.1.1.1,8.8.8.8=8.8.8.8
+        - name: INTERNET_TARGETS
+          value: 1.1.1.1,8.8.8.8
+        - name: LOSS_THRESHOLD_PCT
+          value: "5"
+        - name: SPEEDTEST_EVERY_HOURS
+          value: "4"
+        - name: TRIGGER_COOLDOWN_MIN
+          value: "30"
+        - name: SHEETS_URL
+          valueFrom:
+            secretKeyRef:
+              name: netmon-sheets
+              key: url
+              optional: true
+        - name: SHEETS_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: netmon-sheets
+              key: token
+              optional: true
+        ports:
+        - containerPort: 9101
+          name: metrics
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 9101
+          initialDelaySeconds: 10
+          periodSeconds: 30
+        resources:
+          requests:
+            cpu: 20m
+            memory: 48Mi
+          limits:
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        volumeMounts:
+        - name: script
+          mountPath: /app
+          readOnly: true
+        - name: ookla
+          mountPath: /opt/ookla
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: script
+        configMap:
+          name: netmon-script
+      - name: ookla
+        emptyDir: {}
+      - name: tmp
+        emptyDir: {}

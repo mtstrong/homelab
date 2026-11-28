@@ -91,6 +91,9 @@ spec:
         - mountPath: /var/lib/grafana/dashboards/azure-finops.json
           name: dashboard-finops
           subPath: azure-finops.json
+        - mountPath: /var/lib/grafana/dashboards/netmon.json
+          name: dashboard-netmon
+          subPath: netmon.json
       volumes:
       - name: grafana-pv
         persistentVolumeClaim:
@@ -110,3 +113,6 @@ spec:
       - name: dashboard-finops
         configMap:
           name: grafana-dashboard-finops
+      - name: dashboard-netmon
+        configMap:
+          name: grafana-dashboard-netmon

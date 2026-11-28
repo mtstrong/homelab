@@ -548,3 +548,38 @@ data:
         annotations:
           summary: "NewsDemon is missing {{ $value | humanizePercentage }} of articles"
           description: "Almost every download will fail as 'Aborted, cannot be completed'. Test the server in SABnzbd (Config > Servers) and check the NewsDemon account."
+
+    # Home internet connection, measured by netmon (namespace netmon). If the line is fully
+    # down these can only reach Pushover once it's back; the Hostinger VPS covers that case.
+    - name: internet
+      rules:
+      - alert: InternetPacketLoss
+        expr: |
+          min without (target, ip) (
+            1 - increase(netmon_ping_received_total{target=~"1.1.1.1|8.8.8.8"}[5m])
+              / increase(netmon_ping_sent_total{target=~"1.1.1.1|8.8.8.8"}[5m])
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Internet packet loss is {{ $value | humanizePercentage }}"
+          description: "Both 1.1.1.1 and 8.8.8.8 are dropping pings. Compare the pfsense and xfinity-gw lines on the 'Internet connection' Grafana dashboard: if they're clean, the loss is on Comcast's side."
+
+      - alert: NetmonDown
+        expr: absent(up{namespace="netmon"} == 1)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "netmon isn't being scraped"
+          description: "Internet packet loss and speed tests aren't being recorded. Check the netmon pod in namespace netmon."
+
+      - alert: SpeedTestsFailing
+        expr: time() - netmon_speedtest_last_success_timestamp_seconds > 9 * 3600
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No successful speed test in over 9 hours"
+          description: "netmon's Ookla speed tests are failing. Check its logs: kubectl -n netmon logs deploy/netmon"

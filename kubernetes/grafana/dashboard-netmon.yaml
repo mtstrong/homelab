@@ -1,0 +1,118 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-netmon
+  namespace: grafana
+  labels:
+    grafana_dashboard: "1"
+data:
+  netmon.json: |
+    {
+      "title": "Internet connection",
+      "uid": "netmon",
+      "editable": true,
+      "graphTooltip": 1,
+      "refresh": "1m",
+      "schemaVersion": 39,
+      "time": { "from": "now-24h", "to": "now" },
+      "tags": ["network"],
+      "panels": [
+        {
+          "type": "stat",
+          "title": "Last download",
+          "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+          "targets": [{ "expr": "netmon_speedtest_download_bits_per_second", "refId": "A" }],
+          "fieldConfig": { "defaults": { "unit": "bps", "decimals": 0,
+            "thresholds": { "mode": "absolute", "steps": [
+              { "color": "red", "value": null }, { "color": "orange", "value": 800000000 }, { "color": "green", "value": 1500000000 } ] } } },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" }
+        },
+        {
+          "type": "stat",
+          "title": "Last upload",
+          "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+          "targets": [{ "expr": "netmon_speedtest_upload_bits_per_second", "refId": "A" }],
+          "fieldConfig": { "defaults": { "unit": "bps", "decimals": 0,
+            "thresholds": { "mode": "absolute", "steps": [
+              { "color": "red", "value": null }, { "color": "orange", "value": 150000000 }, { "color": "green", "value": 250000000 } ] } } },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" }
+        },
+        {
+          "type": "stat",
+          "title": "Internet packet loss (selected range)",
+          "gridPos": { "h": 4, "w": 5, "x": 8, "y": 0 },
+          "targets": [{ "expr": "min without (target, ip) (1 - increase(netmon_ping_received_total{target=~\"1.1.1.1|8.8.8.8\"}[$__range]) / increase(netmon_ping_sent_total{target=~\"1.1.1.1|8.8.8.8\"}[$__range]))", "refId": "A", "instant": true }],
+          "fieldConfig": { "defaults": { "unit": "percentunit", "decimals": 3,
+            "thresholds": { "mode": "absolute", "steps": [
+              { "color": "green", "value": null }, { "color": "orange", "value": 0.001 }, { "color": "red", "value": 0.01 } ] } } },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" }
+        },
+        {
+          "type": "stat",
+          "title": "Loss events (selected range)",
+          "gridPos": { "h": 4, "w": 5, "x": 13, "y": 0 },
+          "targets": [{ "expr": "sum(increase(netmon_loss_events_total[$__range])) + sum(netmon_loss_event_active)", "refId": "A", "instant": true }],
+          "fieldConfig": { "defaults": { "decimals": 0,
+            "thresholds": { "mode": "absolute", "steps": [
+              { "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 3 } ] } } },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" }
+        },
+        {
+          "type": "stat",
+          "title": "Speed tests (selected range)",
+          "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+          "targets": [{ "expr": "sum by (trigger) (increase(netmon_speedtest_runs_total[$__range]))", "refId": "A", "instant": true, "legendFormat": "{{trigger}}" }],
+          "fieldConfig": { "defaults": { "decimals": 0 } },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "none", "textMode": "value_and_name" }
+        },
+        {
+          "type": "timeseries",
+          "title": "Packet loss by target (per minute)",
+          "description": "pfsense and xfinity-gw are inside your network; 1.1.1.1 and 8.8.8.8 are on the internet. Loss only on the internet targets points at Comcast.",
+          "gridPos": { "h": 9, "w": 24, "x": 0, "y": 4 },
+          "targets": [{ "expr": "netmon_ping_loss_ratio", "refId": "A", "legendFormat": "{{target}}" }],
+          "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1,
+            "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 15, "showPoints": "never", "spanNulls": false } } }
+        },
+        {
+          "type": "timeseries",
+          "title": "Latency by target (per-minute average)",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+          "targets": [{ "expr": "netmon_ping_rtt_seconds", "refId": "A", "legendFormat": "{{target}}" }],
+          "fieldConfig": { "defaults": { "unit": "s", "min": 0,
+            "custom": { "drawStyle": "line", "lineWidth": 1, "showPoints": "never" } } }
+        },
+        {
+          "type": "timeseries",
+          "title": "Worst ping each minute (internet)",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+          "targets": [{ "expr": "netmon_ping_rtt_max_seconds{target=~\"1.1.1.1|8.8.8.8\"}", "refId": "A", "legendFormat": "{{target}}" }],
+          "fieldConfig": { "defaults": { "unit": "s", "min": 0,
+            "custom": { "drawStyle": "line", "lineWidth": 1, "showPoints": "never" } } }
+        },
+        {
+          "type": "timeseries",
+          "title": "Speed test results",
+          "description": "Each step is one Ookla test: every 4 hours, plus one when packet loss starts.",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 21 },
+          "targets": [
+            { "expr": "netmon_speedtest_download_bits_per_second", "refId": "A", "legendFormat": "download" },
+            { "expr": "netmon_speedtest_upload_bits_per_second", "refId": "B", "legendFormat": "upload" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "bps", "min": 0,
+            "custom": { "drawStyle": "line", "lineInterpolation": "stepAfter", "lineWidth": 2, "showPoints": "never" } } }
+        },
+        {
+          "type": "timeseries",
+          "title": "Speed test latency: idle vs under load",
+          "description": "A big gap between idle and loaded latency is bufferbloat.",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 21 },
+          "targets": [
+            { "expr": "netmon_speedtest_latency_seconds", "refId": "A", "legendFormat": "idle" },
+            { "expr": "netmon_speedtest_loaded_latency_seconds", "refId": "B", "legendFormat": "loaded {{direction}}" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "s", "min": 0,
+            "custom": { "drawStyle": "line", "lineInterpolation": "stepAfter", "lineWidth": 2, "showPoints": "never" } } }
+        }
+      ]
+    }

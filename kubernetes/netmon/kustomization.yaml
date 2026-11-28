@@ -1,0 +1,12 @@
+# netmon.py becomes a ConfigMap (hash-suffixed, so edits roll the Deployment).
+# sheets-apps-script.gs is not applied: paste it into the Google Sheet (Extensions > Apps Script).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: netmon
+resources:
+- namespace.yaml
+- deployment.yaml
+configMapGenerator:
+- name: netmon-script
+  files:
+  - netmon.py
