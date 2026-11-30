@@ -46,6 +46,9 @@ data:
       radarr:
         - base_url: "http://radarr.radarr.svc.cluster.local:7878"
           api_key: !ENV RADARR_API_KEY
+        # Radarr-4K (hand-picked UHD movies, added 2026-11-30)
+        - base_url: "http://radarr-4k.radarr-4k.svc.cluster.local:7878"
+          api_key: !ENV RADARR_4K_API_KEY
       sonarr:
         - base_url: "http://sonarr.sonarr.svc.cluster.local:8989"
           api_key: !ENV SONARR_API_KEY

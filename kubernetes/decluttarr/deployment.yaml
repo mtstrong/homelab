@@ -4,7 +4,7 @@
 #
 # API keys live in the arr-api-keys Secret, created out of band:
 #   kubectl -n decluttarr create secret generic arr-api-keys \
-#     --from-literal=radarr=<key> --from-literal=sonarr=<key>
+#     --from-literal=radarr=<key> --from-literal=radarr-4k=<key> --from-literal=sonarr=<key>
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -23,7 +23,7 @@ spec:
         app: decluttarr
       annotations:
         # Restart when the config changes (bump when editing configmap.yaml)
-        config-version: "2"
+        config-version: "3"
     spec:
       nodeSelector:
         worker: "true"
@@ -38,6 +38,11 @@ spec:
             secretKeyRef:
               name: arr-api-keys
               key: radarr
+        - name: RADARR_4K_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: arr-api-keys
+              key: radarr-4k
         - name: SONARR_API_KEY
           valueFrom:
             secretKeyRef:

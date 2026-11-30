@@ -2,7 +2,8 @@
 # Scraped through the kubernetes-pods job via the prometheus.io annotations.
 # API keys live in the arr-api-keys Secret, created out of band:
 #   kubectl -n exportarr create secret generic arr-api-keys \
-#     --from-literal=radarr=<key> --from-literal=sonarr=<key> --from-literal=sabnzbd=<key>
+#     --from-literal=radarr=<key> --from-literal=radarr-4k=<key> --from-literal=sonarr=<key> \
+#     --from-literal=sabnzbd=<key>
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -54,6 +55,60 @@ spec:
           httpGet:
             path: /healthz
             port: 9707
+          initialDelaySeconds: 15
+          periodSeconds: 30
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: exportarr-radarr-4k
+  namespace: exportarr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: exportarr-radarr-4k
+  template:
+    metadata:
+      labels:
+        app: exportarr-radarr-4k
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9710"
+        prometheus.io/path: /metrics
+    spec:
+      nodeSelector:
+        worker: "true"
+      containers:
+      - name: exportarr
+        image: ghcr.io/onedr0p/exportarr:v2.3.0
+        args: ["radarr"]
+        env:
+        - name: PORT
+          value: "9710"
+        - name: URL
+          value: http://radarr-4k.radarr-4k.svc.cluster.local:7878
+        - name: APIKEY
+          valueFrom:
+            secretKeyRef:
+              name: arr-api-keys
+              key: radarr-4k
+        - name: ENABLE_UNKNOWN_QUEUE_ITEMS
+          value: "true"
+        ports:
+        - containerPort: 9710
+          name: metrics
+        resources:
+          requests:
+            memory: "32Mi"
+            cpu: "10m"
+          limits:
+            memory: "128Mi"
+            cpu: "200m"
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 9710
           initialDelaySeconds: 15
           periodSeconds: 30
 ---

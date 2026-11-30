@@ -177,6 +177,14 @@ data:
               type: radarr
               url: http://radarr.radarr.svc.cluster.local:7878
               key: {{HOMEPAGE_VAR_RADARR_KEY}}
+        - Radarr 4K:
+            icon: radarr.png
+            href: http://192.168.2.137:7878
+            description: 4K Movies
+            widget:
+              type: radarr
+              url: http://radarr-4k.radarr-4k.svc.cluster.local:7878
+              key: {{HOMEPAGE_VAR_RADARR_4K_KEY}}
         - Prowlarr:
             icon: prowlarr.png
             href: https://prowlarr.tehmatt.com
