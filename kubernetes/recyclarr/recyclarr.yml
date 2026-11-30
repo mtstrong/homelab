@@ -209,6 +209,16 @@ sonarr:
             score: -10000
           - name: HD - 720p/1080p
             score: -10000
+      # Hard-to-stream formats for remote Plex users (Xbox Series X can't direct-play AV1; Intel QuickSync can't
+      # decode H.264 10-bit "Hi10P"; DV without HDR fallback shows wrong colours). x265 (HD) above already covers HEVC.
+      # Added 2026-11-29 with the TV audit; the sonarr-replacer job swaps the existing files.
+      - trash_ids:
+          - 15a05bc7c1a36e2b57fd628f8977e2fc # AV1
+          - b2550eb333d27b75833e25b8c2557b38 # 10bit
+          - 9b27ab6498ec0f31a3353992e19434ca # DV (w/o HDR fallback)
+        assign_scores_to:
+          - name: HD-1080p
+            score: -10000
 
 radarr:
   radarr:
@@ -525,4 +535,23 @@ radarr:
           - name: Ultra-HD
             score: -10000
           - name: HD - 720p/1080p
+            score: -10000
+
+  # Separate instance for hand-picked 4K copies (TrueNAS/movies-4k). The 1080p library stays the streaming copy.
+  # TRaSH "Remux + WEB 2160p": UHD Blu-ray remux first, official 4K WEB-DL as fallback. Fan-made Hybrid blocked,
+  # same as the 1080p profile (user wants regular disc releases).
+  radarr-4k:
+    base_url: http://radarr-4k.radarr-4k.svc.cluster.local:7878
+    api_key: !env_var RADARR_4K_API_KEY
+    quality_definition:
+      type: movie
+    quality_profiles:
+      - trash_id: fd161a61e3ab826d3a22d53f935696dd # Remux + WEB 2160p
+        reset_unmatched_scores:
+          enabled: true
+    custom_formats:
+      - trash_ids:
+          - 0f12c086e289cf966fa5948eac571f44 # Hybrid
+        assign_scores_to:
+          - name: Remux + WEB 2160p
             score: -10000
