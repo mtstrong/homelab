@@ -37,6 +37,7 @@ resources:
 - apps/prometheus.yaml
 - apps/prowlarr.yaml
 - apps/radarr.yaml
+- apps/radarr-4k.yaml
 - apps/readarr.yaml
 - apps/recyclarr.yaml
 - apps/romm.yaml

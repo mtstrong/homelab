@@ -1,0 +1,104 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: radarr-4k
+  name: radarr-4k
+  namespace: radarr-4k
+spec:
+  strategy:
+    type: Recreate
+  replicas: 1
+  selector:
+    matchLabels:
+      app: radarr-4k
+  template:
+    metadata:
+      labels:
+        app: radarr-4k
+    spec:
+      nodeSelector:
+        worker: "true"
+      tolerations:
+      # Evict quickly if the node dies so Longhorn can reattach volumes elsewhere
+      - key: node.kubernetes.io/not-ready
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 60
+      - key: node.kubernetes.io/unreachable
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 60
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+      - name: radarr-4k
+        image: lscr.io/linuxserver/radarr:6.3.0.10514-ls314
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: PUID
+          value: "1000"
+        - name: PGID
+          value: "1000"
+        - name: TZ
+          value: "America/Chicago"
+        - name: UMASK_SET
+          value: "022"
+        ports:
+        - containerPort: 7878
+          name: http
+          protocol: TCP
+        startupProbe:
+          httpGet:
+            path: /ping
+            port: 7878
+          initialDelaySeconds: 20
+          periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 30
+        readinessProbe:
+          httpGet:
+            path: /ping
+            port: 7878
+          initialDelaySeconds: 30
+          periodSeconds: 15
+          timeoutSeconds: 10
+          failureThreshold: 8
+        livenessProbe:
+          httpGet:
+            path: /ping
+            port: 7878
+          initialDelaySeconds: 90
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 8
+        resources:
+          requests:
+            cpu: 200m
+            memory: 512Mi
+          limits:
+            cpu: 2000m
+            memory: 2Gi
+        volumeMounts:
+        - mountPath: /config
+          name: config
+        - mountPath: /movies-4k
+          name: movies-4k
+        - mountPath: /downloads
+          name: downloads
+      volumes:
+      - name: config
+        persistentVolumeClaim:
+          claimName: radarr-4k
+      - name: movies-4k
+        nfs:
+          server: 192.168.1.70
+          path: /mnt/TrueNAS/movies-4k
+      - name: downloads
+        nfs:
+          server: 192.168.1.70
+          path: /mnt/TrueNAS/nzb-dls
