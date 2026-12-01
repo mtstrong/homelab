@@ -168,6 +168,8 @@ data:
             icon: calibre.png
             href: https://calibre.tehmatt.com
             description: eBook Server
+            # Homepage fills in {{HOMEPAGE_VAR_*}} with JS String.replace, which turns "$$" into "$".
+            # So every "$" in a secret value must be stored doubled (CALIBRE_PASSWORD is).
             widget:
               type: calibreweb
               url: http://calibre-web.calibre.svc.cluster.local:8083
