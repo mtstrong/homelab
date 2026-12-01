@@ -98,6 +98,12 @@ data:
             icon: headscale.png
             href: https://headscale.tehmatt.com
             description: Tailnet Control Server
+            # Shows the k3s subnet router (node 3), the node that gives the tailnet access to the LAN.
+            widget:
+              type: headscale
+              url: http://headscale.headscale.svc.cluster.local:8080
+              nodeId: "3"
+              key: {{HOMEPAGE_VAR_HEADSCALE_KEY}}
 
     - Platform:
         - ArgoCD:
@@ -112,6 +118,13 @@ data:
             icon: authentik.png
             href: https://auth.tehmatt.com
             description: SSO
+            # Token "homepage-widget" (akadmin, non-expiring); version 2 is for authentik >= 2025.8
+            widget:
+              type: authentik
+              url: http://authentik-server.authentik.svc.cluster.local
+              key: {{HOMEPAGE_VAR_AUTHENTIK_KEY}}
+              version: 2
+              fields: ["users", "loginsLast24H", "failedLoginsLast24H", "authorizationsLast24H"]
         - IT-Tools:
             icon: it-tools.png
             href: https://tools.tehmatt.com
@@ -155,10 +168,19 @@ data:
             icon: calibre.png
             href: https://calibre.tehmatt.com
             description: eBook Server
+            widget:
+              type: calibreweb
+              url: http://calibre-web.calibre.svc.cluster.local:8083
+              username: {{HOMEPAGE_VAR_CALIBRE_USERNAME}}
+              password: {{HOMEPAGE_VAR_CALIBRE_PASSWORD}}
         - RomM:
             icon: romm.png
             href: https://romm.tehmatt.com
             description: ROM Library
+            widget:
+              type: romm
+              url: http://romm.romm.svc.cluster.local
+              fields: ["platforms", "totalRoms", "saves", "totalfilesize"]
 
     - Media Management:
         - Sonarr:
