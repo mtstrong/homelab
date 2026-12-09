@@ -43,7 +43,7 @@ spec:
       initContainers:
       # Ookla's official CLI (static binary), pinned by checksum.
       - name: fetch-speedtest
-        image: python:3.13.17-alpine
+        image: python:3.15.3-alpine
         command:
         - sh
         - -ec
@@ -61,7 +61,7 @@ spec:
           mountPath: /opt/ookla
       containers:
       - name: netmon
-        image: python:3.13.17-alpine
+        image: python:3.15.3-alpine
         command: ["python", "-I", "-u", "/app/netmon.py"]
         env:
         - name: HOME  # the speedtest CLI keeps its license acceptance here
