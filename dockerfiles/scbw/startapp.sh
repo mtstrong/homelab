@@ -13,6 +13,21 @@ if [ ! -f "$GAME_DIR/Chaoslauncher.exe" ]; then
     exit 1
 fi
 
+# Storm.dll 1.16.1 generates its drawing code at run time. The loop in SBltROP3 keeps that code's address
+# only in ebx, but under some Wine and library versions the generated code uses ebx as scratch, and the
+# game crashes at address 0 as soon as it draws. This makes the loop jump through its saved copy instead:
+#   0x36339  jmp ebx  ->  jmp 0x36321
+#   0x36321  (unreachable padding)  ->  jmp [ebp-0x4c]
+bytes_at() { od -An -v -tx1 -j "$1" -N "$2" "$STORM" | tr -d ' \n'; }
+STORM=$(find "$GAME_DIR" -maxdepth 1 -iname storm.dll | head -n 1)
+if [ -n "$STORM" ] && [ "$(bytes_at 0x36321 3)$(bytes_at 0x36330 11)" = "eb0d8d4a7408037db00375b8ffe3" ]; then
+    echo "Patching the drawing crash in $STORM..."
+    cp "$STORM" "$STORM.tmp"
+    printf '\377\145\264' | dd of="$STORM.tmp" bs=1 seek=$((0x36321)) conv=notrunc status=none
+    printf '\353\346' | dd of="$STORM.tmp" bs=1 seek=$((0x36339)) conv=notrunc status=none
+    [ -e "$STORM.orig" ] || cp "$STORM" "$STORM.orig"
+    mv "$STORM.tmp" "$STORM"
+fi
 # First run only, so settings changed later in the launcher or game are kept.
 if [ ! -f "$WINEPREFIX/.starcraft-configured" ]; then
     echo "Creating the Wine prefix..."
