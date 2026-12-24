@@ -1,6 +1,5 @@
 ---
-# LAN only, on purpose: there is no login, and *.tehmatt.com hosts are reachable from the internet.
-# To add a hostname, put it behind Authentik (see kubernetes/sabnzbd/ingress.yaml).
+# Direct LAN access, without a login. From outside, starcraft.tehmatt.com goes through Authentik (ingress.yaml).
 apiVersion: v1
 kind: Service
 metadata:

@@ -1,0 +1,29 @@
+---
+# starcraft.tehmatt.com is behind Authentik (forward auth), since the app has no login of its own and the
+# host is reachable from the internet. Needs a Proxy Provider (forward auth, single application) for
+# https://starcraft.tehmatt.com in Authentik, bound to the embedded outpost; until then it can't be opened.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: starcraft
+  namespace: starcraft
+spec:
+  entryPoints:
+  - websecure
+  routes:
+  - match: Host(`starcraft.tehmatt.com`) && PathPrefix(`/outpost.goauthentik.io/`)
+    kind: Rule
+    services:
+    - name: authentik-server
+      namespace: authentik
+      port: 80
+  - match: Host(`starcraft.tehmatt.com`)
+    kind: Rule
+    services:
+    - name: starcraft
+      port: 80
+    middlewares:
+    - name: authentik
+      namespace: authentik
+    - name: default-headers
+  tls: {}

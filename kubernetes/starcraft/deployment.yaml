@@ -1,5 +1,5 @@
 ---
-# StarCraft: Brood War in the browser, with sound: http://192.168.2.138
+# StarCraft: Brood War in the browser, with sound: https://starcraft.tehmatt.com, or http://192.168.2.138 on the LAN
 # Image: dockerfiles/scbw, built by .github/workflows/scbw-build.yml.
 apiVersion: apps/v1
 kind: Deployment
