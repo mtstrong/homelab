@@ -1,0 +1,97 @@
+---
+# StarCraft: Brood War in the browser, with sound: http://192.168.2.138
+# Image: dockerfiles/scbw, built by .github/workflows/scbw-build.yml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: starcraft
+  name: starcraft
+  namespace: starcraft
+spec:
+  strategy:
+    type: Recreate
+  replicas: 1
+  selector:
+    matchLabels:
+      app: starcraft
+  template:
+    metadata:
+      labels:
+        app: starcraft
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        worker: "true"
+      tolerations:
+      # Evict quickly if the node dies so Longhorn can reattach volumes elsewhere
+      - key: node.kubernetes.io/not-ready
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 60
+      - key: node.kubernetes.io/unreachable
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 60
+      initContainers:
+      # First start only: the game is copied out of the old all-in-one image onto the volume
+      - name: copy-game
+        image: docker.io/ageo24/sc-bw-vnc:1.0
+        imagePullPolicy: IfNotPresent
+        command:
+        - sh
+        - -ec
+        - |
+          [ -d /config/bw ] && exit 0
+          rm -rf /config/bw.tmp
+          cp -r /root/bw /config/bw.tmp
+          chown -R 1000:1000 /config/bw.tmp
+          mv /config/bw.tmp /config/bw
+        volumeMounts:
+        - mountPath: /config
+          name: config
+      containers:
+      - name: starcraft
+        image: ghcr.io/mtstrong/sc-bw-vnc:2.0
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: TZ
+          value: America/Chicago
+        - name: USER_ID
+          value: "1000"
+        - name: GROUP_ID
+          value: "1000"
+        ports:
+        - containerPort: 5800
+          name: http
+          protocol: TCP
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 5800
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 6
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 5800
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 6
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "2Gi"
+            cpu: "2000m"
+        volumeMounts:
+        - mountPath: /config
+          name: config
+      volumes:
+      - name: config
+        persistentVolumeClaim:
+          claimName: starcraft-config

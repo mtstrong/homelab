@@ -1,0 +1,18 @@
+---
+# LAN only, on purpose: there is no login, and *.tehmatt.com hosts are reachable from the internet.
+# To add a hostname, put it behind Authentik (see kubernetes/sabnzbd/ingress.yaml).
+apiVersion: v1
+kind: Service
+metadata:
+  name: starcraft
+  namespace: starcraft
+spec:
+  selector:
+    app: starcraft
+  ports:
+  - name: http
+    port: 80
+    targetPort: 5800
+    protocol: TCP
+  loadBalancerIP: 192.168.2.138
+  type: LoadBalancer

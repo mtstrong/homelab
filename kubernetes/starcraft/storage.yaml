@@ -1,0 +1,14 @@
+---
+# Game files, saves, replays and the Wine prefix
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: starcraft-config
+  namespace: starcraft
+spec:
+  storageClassName: longhorn
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
