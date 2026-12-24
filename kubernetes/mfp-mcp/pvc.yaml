@@ -1,0 +1,13 @@
+# Holds the MyFitnessPal session cookie and a small SQLite cache. Treat backups of it as secret.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mfp-mcp-data
+  namespace: mfp-mcp
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 1Gi

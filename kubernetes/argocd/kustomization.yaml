@@ -29,6 +29,7 @@ resources:
 - apps/loki.yaml
 - apps/mealie.yaml
 - apps/metallb.yaml
+- apps/mfp-mcp.yaml
 - apps/mylar3.yaml
 - apps/netmon.yaml
 - apps/node-exporter.yaml

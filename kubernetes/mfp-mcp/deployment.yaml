@@ -1,0 +1,81 @@
+# MyFitnessPal MCP server, so Claude can read and edit the food diary. Setup steps are in README.md.
+# Image: apps/mfp-mcp, built by .github/workflows/mfp-mcp-build.yml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mfp-mcp
+  namespace: mfp-mcp
+  labels:
+    app: mfp-mcp
+spec:
+  replicas: 1  # MCP sessions are held in memory, and the volume is ReadWriteOnce
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mfp-mcp
+  template:
+    metadata:
+      labels:
+        app: mfp-mcp
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        worker: "true"
+      tolerations:
+      # Evict quickly if the node dies so Longhorn can reattach volumes elsewhere
+      - key: node.kubernetes.io/not-ready
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 60
+      - key: node.kubernetes.io/unreachable
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 60
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: mfp-mcp
+        image: ghcr.io/mtstrong/mfp-mcp:0.6.0
+        env:
+        - name: TZ  # decides which diary day "today" is
+          value: America/Chicago
+        ports:
+        - containerPort: 8484
+          name: http
+        readinessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 20
+          periodSeconds: 30
+        resources:
+          requests:
+            cpu: 20m
+            memory: 96Mi
+          limits:
+            memory: 384Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: mfp-mcp-data
+      - name: tmp
+        emptyDir: {}

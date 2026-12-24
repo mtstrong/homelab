@@ -1,0 +1,29 @@
+# Basic auth rather than the Authentik forward-auth middleware: MCP clients can send a fixed header
+# but can't follow a browser login redirect. The Secret is created out of band (see README.md).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: mfp-mcp-auth
+  namespace: mfp-mcp
+spec:
+  basicAuth:
+    secret: mfp-mcp-basic-auth
+    removeHeader: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: mfp-mcp
+  namespace: mfp-mcp
+spec:
+  entryPoints:
+  - websecure
+  routes:
+  - match: Host(`mfp.tehmatt.com`)
+    kind: Rule
+    services:
+    - name: mfp-mcp
+      port: 8484
+    middlewares:
+    - name: mfp-mcp-auth
+  tls: {}

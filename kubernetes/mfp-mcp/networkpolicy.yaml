@@ -1,0 +1,21 @@
+# The server has no login of its own; the password is checked by Traefik. Only Traefik may connect,
+# so other pods can't go around it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mfp-mcp-from-traefik
+  namespace: mfp-mcp
+spec:
+  podSelector:
+    matchLabels:
+      app: mfp-mcp
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: traefik
+    ports:
+    - protocol: TCP
+      port: 8484
