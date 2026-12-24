@@ -22,6 +22,8 @@ RUN . /opt/base/bin/cmn-pkg && \
         wine-stable=${WINE_VERSION} \
         wine-stable-amd64=${WINE_VERSION} \
         wine-stable-i386=${WINE_VERSION} && \
+    # These rules name groups that cleanup_env discards, and dpkg refuses to run with unknown ones
+    : > /var/lib/dpkg/statoverride && \
     cleanup_env
 
 COPY --chmod=755 startapp.sh /startapp.sh

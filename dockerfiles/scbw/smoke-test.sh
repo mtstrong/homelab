@@ -51,6 +51,8 @@ wait_window 'brood war\|^starcraft' 60 || fail "game window never appeared"
 echo "== Listening for sound"
 peak=0
 for _ in $(seq 1 6); do
+    # The game mutes itself when it isn't the active window
+    in_app xdotool search --onlyvisible --name 'Brood War|^Starcraft' windowactivate > /dev/null 2>&1 || true
     peak=$(in_app sh -c '
         export PULSE_SERVER=unix:/tmp/pulseaudio.sock
         for p in /proc/[0-9]*/environ; do
