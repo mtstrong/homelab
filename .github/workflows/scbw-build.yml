@@ -32,6 +32,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Build for testing
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: dockerfiles/scbw
@@ -39,6 +40,13 @@ jobs:
           tags: scbw:test
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # The build action only reports the exit code, so run it again to put the real error in the summary
+      - name: Explain build failure
+        if: failure() && steps.build.outcome == 'failure'
+        run: |
+          docker buildx build --progress=plain dockerfiles/scbw > /tmp/build.log 2>&1 || true
+          echo "::error title=scbw build log::$(grep -v '^$' /tmp/build.log | tail -n 45 | paste -sd'~' | cut -c1-3800)"
 
       - name: Smoke test
         run: bash dockerfiles/scbw/smoke-test.sh scbw:test /tmp/scbw-test

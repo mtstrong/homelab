@@ -7,7 +7,11 @@ FROM jlesage/baseimage-gui:ubuntu-24.04-v4.15.4
 
 ARG WINE_VERSION=11.0.0.0~noble-1
 
-RUN dpkg --add-architecture i386 && \
+# The base image has no user database or log folder at build time, which breaks package install scripts.
+# init_env creates temporary ones, as its add-pkg helper does (add-pkg itself skips recommended packages).
+RUN . /opt/base/bin/cmn-pkg && \
+    init_env && \
+    dpkg --add-architecture i386 && \
     apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates wget && \
     wget -qO /etc/apt/keyrings/winehq-archive.key https://dl.winehq.org/wine-builds/winehq.key && \
@@ -18,8 +22,7 @@ RUN dpkg --add-architecture i386 && \
         wine-stable=${WINE_VERSION} \
         wine-stable-amd64=${WINE_VERSION} \
         wine-stable-i386=${WINE_VERSION} && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
+    cleanup_env
 
 COPY --chmod=755 startapp.sh /startapp.sh
 COPY starcraft.reg /defaults/starcraft.reg

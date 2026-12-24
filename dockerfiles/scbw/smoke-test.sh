@@ -35,7 +35,8 @@ sudo chown -R 1000:1000 "$out/config"
 
 echo "== Starting $image"
 docker run -d --name "$name" --security-opt no-new-privileges -p 5800:5800 -v "$out/config:/config" "$image" > /dev/null
-docker exec "$name" sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends xdotool imagemagick pulseaudio-utils' > /dev/null
+docker exec "$name" add-pkg xdotool imagemagick pulseaudio-utils > "$out/add-pkg.log" 2>&1 ||
+    fail "test tools did not install: $(tail -n 8 "$out/add-pkg.log" | paste -sd'~')"
 
 wait_window chaoslauncher 90 || fail "launcher window never appeared"
 curl -fsS -o /dev/null http://127.0.0.1:5800/ || fail "web UI not answering"
