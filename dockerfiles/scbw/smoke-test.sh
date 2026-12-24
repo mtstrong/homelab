@@ -57,6 +57,25 @@ for _ in $(seq 1 10); do
 done
 [ "$size" = "640 480" ] || fail "game is not full screen (desktop is $size)"
 
+echo "== Asking for another desktop size, as a browser in remote resizing mode does"
+python3 - "$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$name")" <<'EOF'
+import socket, struct, sys, time
+s = socket.create_connection((sys.argv[1], 5900), 10)
+f = s.makefile('rb')
+f.read(12); s.sendall(b'RFB 003.008\n')
+f.read(f.read(1)[0]); s.sendall(b'\x01')  # no password
+assert f.read(4) == b'\0\0\0\0', 'VNC handshake refused'
+s.sendall(b'\x01')  # shared
+f.read(20); f.read(struct.unpack('>I', f.read(4))[0])
+s.sendall(struct.pack('>BxH2i', 2, 2, 0, -308))  # raw + ExtendedDesktopSize
+s.sendall(struct.pack('>BBHHHH', 3, 0, 0, 0, 16, 16))
+time.sleep(1)
+s.sendall(struct.pack('>BxHHBxIHHHHI', 251, 1706, 898, 1, 0, 0, 0, 1706, 898, 0))
+time.sleep(3)
+EOF
+size=$(in_app xdotool getdisplaygeometry || true)
+[ "$size" = "640 480" ] || fail "a viewer resized the desktop to $size"
+
 echo "== Listening for sound"
 peak=0
 for _ in $(seq 1 6); do
