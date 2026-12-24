@@ -32,8 +32,11 @@ COPY main-window-selection.xml /etc/openbox/main-window-selection.xml
 
 RUN set-cont-env APP_NAME "StarCraft"
 
+# WINEARCH=wow64 runs 32-bit programs through 64-bit system calls. Without it, Wine dies with "socket :
+# Function not implemented" where the container's seccomp profile blocks the 32-bit socketcall.
 # The game runs in a 640x480 window, so a small desktop makes it larger in the browser.
-ENV WEB_AUDIO=1 \
+ENV WINEARCH=wow64 \
+    WEB_AUDIO=1 \
     KEEP_APP_RUNNING=1 \
     DISPLAY_WIDTH=800 \
     DISPLAY_HEIGHT=600
