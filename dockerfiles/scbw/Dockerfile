@@ -32,9 +32,16 @@ COPY main-window-selection.xml /etc/openbox/main-window-selection.xml
 
 RUN set-cont-env APP_NAME "StarCraft"
 
+# Enlarge the picture to fit the browser by default, instead of resizing the desktop to match it.
+# The new ?v= makes browsers and Cloudflare drop their cached copy of the script.
+RUN cd /opt/noVNC && \
+    grep -q "let resize = 'remote';" app/ui.js && grep -q 'app/ui\.js?v=' index.html && \
+    sed -i "s/let resize = 'remote';/let resize = 'scale';/" app/ui.js && \
+    sed -i 's/app\/ui\.js?v=/&scale-/' index.html
+
 # WINEARCH=wow64 runs 32-bit programs through 64-bit system calls. Without it, Wine dies with "socket :
 # Function not implemented" where the container's seccomp profile blocks the 32-bit socketcall.
-# The game runs in a 640x480 window, so a small desktop makes it larger in the browser.
+# The game switches the desktop to 640x480 while it runs; this size is for the launcher.
 ENV WINEARCH=wow64 \
     WEB_AUDIO=1 \
     KEEP_APP_RUNNING=1 \

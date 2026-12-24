@@ -37,6 +37,13 @@ if [ ! -f "$WINEPREFIX/.starcraft-configured" ]; then
     touch "$WINEPREFIX/.starcraft-configured"
 fi
 
+# Volumes set up before 2.1 have the windowed-mode plugin on. Turned off once, so it can be ticked again.
+if [ ! -f "$WINEPREFIX/.starcraft-fullscreen" ]; then
+    wine reg add 'HKCU\Software\Chaoslauncher\PluginsEnabled' /v 'W-MODE 1.02' /d 0 /f
+    wineserver --wait
+    touch "$WINEPREFIX/.starcraft-fullscreen"
+fi
+
 cd "$GAME_DIR"
 wine Chaoslauncher.exe
 # The game can outlive the launcher.

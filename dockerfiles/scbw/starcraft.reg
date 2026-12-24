@@ -17,4 +17,4 @@ Windows Registry Editor Version 5.00
 "WarnNoAdmin"="0"
 
 [HKEY_CURRENT_USER\Software\Chaoslauncher\PluginsEnabled]
-"W-MODE 1.02"="1"
+"W-MODE 1.02"="0"

@@ -44,9 +44,18 @@ screenshot launcher
 
 echo "== Restarting with the game set to start by itself"
 in_app wine reg add 'HKCU\Software\Chaoslauncher\Launcher' /v RunScOnStartup /d 1 /f > /dev/null
+# Looks like a volume from before 2.1, which should be switched to full screen
+in_app wine reg add 'HKCU\Software\Chaoslauncher\PluginsEnabled' /v 'W-MODE 1.02' /d 1 /f > /dev/null
+in_app rm /config/wine/.starcraft-fullscreen
 in_app wineserver --kill || true # also saves the registry
 docker restart "$name" > /dev/null
 wait_window 'brood war\|^starcraft' 60 || fail "game window never appeared"
+for _ in $(seq 1 10); do
+    size=$(in_app xdotool getdisplaygeometry || true)
+    [ "$size" = "640 480" ] && break
+    sleep 1
+done
+[ "$size" = "640 480" ] || fail "game is not full screen (desktop is $size)"
 
 echo "== Listening for sound"
 peak=0
