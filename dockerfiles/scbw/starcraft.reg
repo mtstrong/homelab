@@ -1,0 +1,20 @@
+Windows Registry Editor Version 5.00
+
+[HKEY_LOCAL_MACHINE\Software\Blizzard Entertainment\Starcraft]
+"InstallPath"="Z:\\config\\bw"
+"Program"="Z:\\config\\bw\\Starcraft.exe"
+
+[HKEY_LOCAL_MACHINE\Software\Wow6432Node\Blizzard Entertainment\Starcraft]
+"InstallPath"="Z:\\config\\bw"
+"Program"="Z:\\config\\bw\\Starcraft.exe"
+
+[HKEY_CURRENT_USER\Software\Chaoslauncher\Launcher]
+"AutoUpdate"="0"
+"GameVersion"="Starcraft 1.16.1"
+"MinimizeOnRun"="0"
+"RunScOnStartup"="0"
+"StartMinimized"="0"
+"WarnNoAdmin"="0"
+
+[HKEY_CURRENT_USER\Software\Chaoslauncher\PluginsEnabled]
+"W-MODE 1.02"="1"

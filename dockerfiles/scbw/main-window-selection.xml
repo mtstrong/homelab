@@ -1,0 +1,2 @@
+<!-- Matches no window: the base image maximizes its "main window", which breaks W-MODE's fixed 640x480 one. -->
+<Title>no-main-window</Title>
