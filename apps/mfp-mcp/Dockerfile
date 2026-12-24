@@ -1,4 +1,4 @@
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 LABEL org.opencontainers.image.source="https://github.com/mtstrong/homelab"
 LABEL org.opencontainers.image.description="MyFitnessPal MCP server (github.com/Mason-Levyy/myfitnesspal-mcp)"
