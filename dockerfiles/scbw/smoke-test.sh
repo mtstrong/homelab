@@ -34,7 +34,7 @@ docker rm scbw-game > /dev/null
 sudo chown -R 1000:1000 "$out/config"
 
 echo "== Starting $image"
-docker run -d --name "$name" -p 5800:5800 -v "$out/config:/config" "$image" > /dev/null
+docker run -d --name "$name" --security-opt no-new-privileges -p 5800:5800 -v "$out/config:/config" "$image" > /dev/null
 docker exec "$name" sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends xdotool imagemagick pulseaudio-utils' > /dev/null
 
 wait_window chaoslauncher 90 || fail "launcher window never appeared"

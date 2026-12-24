@@ -1,5 +1,5 @@
 ---
-# Direct LAN access, without a login. From outside, starcraft.tehmatt.com goes through Authentik (ingress.yaml).
+# Direct LAN access; from outside it's starcraft.tehmatt.com (ingress.yaml)
 apiVersion: v1
 kind: Service
 metadata:

@@ -1,0 +1,19 @@
+---
+# The game is open to the internet without a login, so assume a visitor can run programs in this pod.
+# It may answer on the web port and open no connections of its own: no LAN, cluster, DNS or internet.
+# The check-isolation init container in deployment.yaml verifies that this is enforced.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: starcraft
+  namespace: starcraft
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - ports:
+    - port: 5800
+      protocol: TCP
+  egress: []

@@ -34,6 +34,41 @@ spec:
         effect: NoExecute
         tolerationSeconds: 60
       initContainers:
+      # Refuses to start the game unless networkpolicy.yaml is really enforced. The rules can take a
+      # moment to apply to a new pod, hence the retries.
+      - name: check-isolation
+        image: docker.io/ageo24/sc-bw-vnc:1.0
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: NODE_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.hostIP
+        command:
+        - bash
+        - -c
+        - |
+          command -v timeout > /dev/null || exit 1
+          reachable() { timeout 3 bash -c "exec 3<>/dev/tcp/$1/$2" 2> /dev/null; }
+          for _ in $(seq 1 20); do
+            open=
+            # NAS (NFS), Kubernetes API, internet
+            for target in 192.168.1.70:2049 "$KUBERNETES_SERVICE_HOST:443" 1.1.1.1:443; do
+              reachable "${target%:*}" "${target##*:}" && open="$open $target"
+            done
+            if [ -z "$open" ]; then
+              echo "Isolated: no outbound connections possible"
+              reachable "$NODE_IP" 22 && echo "WARNING: SSH on this pod's own node is reachable"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "NOT ISOLATED, can reach:$open"
+          exit 1
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
       # First start only: the game is copied out of the old all-in-one image onto the volume
       - name: copy-game
         image: docker.io/ageo24/sc-bw-vnc:1.0
@@ -61,6 +96,11 @@ spec:
           value: "1000"
         - name: GROUP_ID
           value: "1000"
+        # Starts as root to set up the volume, then runs everything as USER_ID
+        securityContext:
+          allowPrivilegeEscalation: false
+          seccompProfile:
+            type: RuntimeDefault
         ports:
         - containerPort: 5800
           name: http
