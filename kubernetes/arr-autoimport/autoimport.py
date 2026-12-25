@@ -14,7 +14,10 @@ only imports when every check passes:
     is the largest file in the download and above a size floor (smaller ones are treated
     as real samples and skipped, as long as another file covers their episodes),
   - no file has a negative custom format score (e.g. the TURG Turkish-audio-first format),
-  - when the release name gives languages, the series/movie's original language is one of them.
+  - when the release name gives languages, the series/movie's original language is one of them,
+  - the file itself starts like a video and has no blank (all-zero) stretches. The sample message
+    also appears when the app can't read the file at all, e.g. a download with missing pieces.
+    This needs the downloads share mounted at the same path the apps use (/downloads).
 Anything else is logged and left for the ArrQueueStuck alert.
 
 Stdlib only. Config via env: SONARR_URL, SONARR_API_KEY, RADARR_URL, RADARR_API_KEY,
@@ -38,6 +41,10 @@ ALLOWED_QUEUE_MESSAGES = (BY_ID, SAMPLE)
 MB = 1024 * 1024
 # Minimum size for a file that was rejected only by the sample check.
 SAMPLE_FLOOR = {"sonarr": 150 * MB, "radarr": 500 * MB}  # Sonarr: per episode
+
+
+# Blank-data check: this many evenly spaced chunks are read from each file.
+CHUNKS, CHUNK_SIZE = 24, 64 * 1024
 
 
 def log(app, msg):
@@ -81,6 +88,37 @@ def rejection_reasons(item):
 
 def language_names(langs):
     return {l.get("name") for l in langs or [] if l.get("name") and l.get("name") != "Unknown"}
+
+
+def looks_like_video(head):
+    return (
+        head.startswith(b"\x1a\x45\xdf\xa3")  # mkv, webm
+        or head[4:8] in (b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip")  # mp4, m4v, mov
+        or (head[:4] == b"RIFF" and head[8:12] == b"AVI ")
+        or head.startswith((b"\x00\x00\x01\xba", b"\x00\x00\x01\xb3"))  # mpg
+        or head.startswith(b"\x30\x26\xb2\x75\x8e\x66\xcf\x11")  # wmv
+        or (len(head) > 188 and head[0] == head[188] == 0x47)  # ts
+        or (len(head) > 196 and head[4] == head[196] == 0x47)  # m2ts
+    )
+
+
+def file_problem(path):
+    """Return why the file on disk looks broken, or None if it looks fine."""
+    try:
+        with open(path, "rb") as f:
+            size = f.seek(0, os.SEEK_END)
+            f.seek(0)
+            if not looks_like_video(f.read(256)):
+                return "doesn't start like a video file (damaged, or not a video)"
+            last = max(size - CHUNK_SIZE, 0)
+            for i in range(CHUNKS):
+                pos = last * i // (CHUNKS - 1)
+                f.seek(pos)
+                if not f.read(CHUNK_SIZE).strip(b"\0"):
+                    return f"blank data at {100 * pos // size}% of the file"
+    except OSError as e:
+        return f"can't read the file ({e.strerror})"
+    return None
 
 
 def check_download(arr, records, target):
@@ -159,6 +197,11 @@ def check_download(arr, records, target):
             return None, "a sample-sized file covers an episode no other file does"
     elif len(real) != 1:
         return None, f"{len(real)} candidate movie files"
+
+    for it, _ in real:
+        problem = file_problem(it["path"])
+        if problem:
+            return None, f"{it.get('relativePath') or it['path']}: {problem}"
 
     files = []
     for it, eps in real:
